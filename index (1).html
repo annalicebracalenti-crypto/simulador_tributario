@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador - BTPS e ISS Fixo | Viabilidade Econômica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- jsPDF para geração de PDF -->
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .gradient-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+        .input-field {
+            transition: all 0.2s ease;
+        }
+        .input-field:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .badge-economia {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+        }
+        table.resultado-table {
+            border-collapse: collapse;
+        }
+        table.resultado-table th {
+            background-color: #1e3a8a;
+            color: white;
+            font-weight: 600;
+            padding: 12px;
+            text-align: center;
+        }
+        table.resultado-table td {
+            padding: 10px 12px;
+            border: 1px solid #e5e7eb;
+        }
+        .cell-destaque {
+            background-color: #fef3c7;
+            font-weight: 600;
+        }
+        .cell-total {
+            background-color: #1e3a8a;
+            color: white;
+            font-weight: 700;
+        }
+        .cell-economia {
+            background-color: #d1fae5;
+            font-weight: 700;
+            font-size: 1.125rem;
+        }
+        .tabela-aliquotas {
+            background-color: #1e293b;
+            color: white;
+        }
+        .tabela-aliquotas th {
+            background-color: #0f172a;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="gradient-header text-white py-6 shadow-lg">
+        <div class="container mx-auto px-4">
+            <h1 class="text-3xl md:text-4xl font-bold text-center">RESUMO VIABILIDADE - BTPS E ISS FIXO</h1>
+            <p class="text-center mt-2 text-blue-100">Análise Tributária Completa</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Dados da Empresa -->
+        <div class="bg-white rounded-lg card-shadow p-6 mb-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-building text-blue-600 mr-2"></i>
+                Dados da Empresa
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Empresa:</label>
+                    <input type="text" id="empresa" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" placeholder="Nome da empresa">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">CNPJ:</label>
+                    <input type="text" id="cnpj" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" placeholder="00.000.000/0000-00">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Estado (UF):</label>
+                    <select id="uf" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none">
+                        <option value="">Selecione</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Sede (Município):</label>
+                    <select id="municipio" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" disabled>
+                        <option value="">Selecione o Estado</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Tributação:</label>
+                    <select id="tributacao" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none">
+                        <option value="Lucro Presumido">Lucro Presumido</option>
+                        <option value="Lucro Real">Lucro Real</option>
+                        <option value="Simples Nacional">Simples Nacional</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Receitas Mensais - ISS Fixo -->
+        <div class="bg-orange-50 rounded-lg card-shadow p-6 mb-6 border-2 border-orange-200">
+            <h2 class="text-xl font-bold text-orange-900 mb-4 flex items-center">
+                <i class="fas fa-dollar-sign text-orange-600 mr-2"></i>
+                Receitas Mensais - ISS Fixo
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Receita Bruta (R$):</label>
+                    <input type="text" id="receitaBruta" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" placeholder="50.000,00" value="0,00">
+                    <p class="text-xs text-blue-600 font-semibold mt-1" id="percReceitaBruta">100,00% da Receita Bruta</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Serviços Hospitalares (R$):</label>
+                    <input type="text" id="servicosHospitalares" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" placeholder="45.000,00" value="0,00">
+                    <p class="text-xs text-green-600 font-semibold mt-1" id="percServicosHospitalares">0,00% da Receita Bruta</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Consultas Médicas (R$):</label>
+                    <input type="text" id="consultasMedicas" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" placeholder="5.000,00" value="0,00">
+                    <p class="text-xs text-green-600 font-semibold mt-1" id="percConsultasMedicas">0,00% da Receita Bruta</p>
+                </div>
+            </div>
+            <p class="text-xs text-orange-700 mt-2">
+                <i class="fas fa-info-circle mr-1"></i>
+                <strong>Nota:</strong> Receita Bruta = Serviços Hospitalares + Consultas Médicas
+            </p>
+        </div>
+
+        <!-- Receitas Mensais - BTPS -->
+        <div class="bg-purple-50 rounded-lg card-shadow p-6 mb-6 border-2 border-purple-200">
+            <h2 class="text-xl font-bold text-purple-900 mb-4 flex items-center">
+                <i class="fas fa-chart-line text-purple-600 mr-2"></i>
+                Receitas Mensais - BTPS
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Receita Bruta (R$):</label>
+                    <input type="text" id="receitaBrutaBtps" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" placeholder="80.000,00" value="0,00">
+                    <p class="text-xs text-blue-600 font-semibold mt-1" id="percReceitaBrutaBtps">100,00% da Receita Bruta</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Procedimentos/Exames (R$):</label>
+                    <input type="text" id="procedimentosExames" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" placeholder="80.000,00" value="0,00">
+                    <p class="text-xs text-green-600 font-semibold mt-1" id="percProcedimentosExames">0,00% da Receita Bruta</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Consultas (R$):</label>
+                    <input type="text" id="consultasBtps" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" placeholder="0,00" value="0,00">
+                    <p class="text-xs text-green-600 font-semibold mt-1" id="percConsultasBtps">0,00% da Receita Bruta</p>
+                </div>
+            </div>
+            <p class="text-xs text-purple-700 mt-2">
+                <i class="fas fa-info-circle mr-1"></i>
+                <strong>Nota:</strong> Receita Bruta = Procedimentos/Exames + Consultas
+            </p>
+        </div>
+
+        <!-- Configurações de Bases de Cálculo PRÉ-CONSULTORIA -->
+        <div class="bg-blue-50 rounded-lg card-shadow p-6 mb-6 border-2 border-blue-200">
+            <h2 class="text-xl font-bold text-blue-900 mb-4 flex items-center">
+                <i class="fas fa-calculator text-blue-600 mr-2"></i>
+                Bases de Cálculo - PRÉ CONSULTORIA
+                <span class="ml-3 text-sm font-normal text-blue-700">(Valores Fixos)</span>
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Base IRPJ (%):</label>
+                    <input type="number" id="baseIrpjPre" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none bg-gray-100 cursor-not-allowed" value="32" step="1" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Base CSLL (%):</label>
+                    <input type="number" id="baseCsllPre" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none bg-gray-100 cursor-not-allowed" value="32" step="1" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Base ISS/CSLL (%):</label>
+                    <input type="number" id="baseIssPre" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none bg-gray-100 cursor-not-allowed" value="32" step="1" readonly>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configurações de Bases de Cálculo PÓS-CONSULTORIA -->
+        <div class="bg-green-50 rounded-lg card-shadow p-6 mb-6 border-2 border-green-200">
+            <h2 class="text-xl font-bold text-green-900 mb-4 flex items-center">
+                <i class="fas fa-check-circle text-green-600 mr-2"></i>
+                Bases de Cálculo - PÓS CONSULTORIA
+                <span class="ml-3 text-sm font-normal text-green-700">(Valores Fixos Otimizados)</span>
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Base IRPJ (%):</label>
+                    <input type="number" id="baseIrpjPos" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none bg-gray-100 cursor-not-allowed" value="8" step="1" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Base CSLL (%):</label>
+                    <input type="number" id="baseCsllPos" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none bg-gray-100 cursor-not-allowed" value="12" step="1" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Base IRPJ/CSLL (%):</label>
+                    <input type="number" id="baseIssPos" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none bg-gray-100 cursor-not-allowed" value="32" step="1" readonly>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alíquotas dos Tributos -->
+        <div class="bg-white rounded-lg card-shadow p-6 mb-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-percent text-purple-600 mr-2"></i>
+                Alíquotas dos Tributos
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">IRPJ (%) - Fixo:</label>
+                    <input type="number" id="aliqIrpj" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none bg-gray-100 cursor-not-allowed" value="15" step="0.01" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Adicional IRPJ (%) - Fixo:</label>
+                    <input type="number" id="aliqAdicIrpj" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none bg-gray-100 cursor-not-allowed" value="10" step="0.01" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">CSLL (%) - Fixo:</label>
+                    <input type="number" id="aliqCsll" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none bg-gray-100 cursor-not-allowed" value="9" step="0.01" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">ISS Homologação (%):</label>
+                    <input type="number" id="aliqIssHomolog" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" value="5.00" step="0.01">
+                    <p class="text-xs text-gray-500 mt-1">Editável (varia por município)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ISS Fixo -->
+        <div class="bg-white rounded-lg card-shadow p-6 mb-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-lock text-orange-600 mr-2"></i>
+                ISS Fixo (Uniprofissional)
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Nº de Sócios:</label>
+                    <input type="number" id="numSocios" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none" value="1" min="1">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">ISS Fixo TOTAL (R$) - Calculado:</label>
+                    <input type="text" id="issFixoPorSocio" class="input-field w-full px-3 py-2 border border-gray-300 rounded focus:outline-none bg-gray-100 cursor-not-allowed" placeholder="0,00" readonly>
+                    <p class="text-xs text-gray-500 mt-1">Calculado automaticamente: (ISS Homologação ÷ 12 meses) × Nº Sócios</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="text-center mb-6 space-x-4">
+            <button onclick="calcular()" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-bold text-lg shadow-lg transform hover:scale-105 transition-all duration-200">
+                <i class="fas fa-calculator mr-2"></i>
+                Calcular Viabilidade
+            </button>
+            <button id="btnGerarPDF" onclick="gerarPDF()" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg font-bold text-lg shadow-lg transform hover:scale-105 transition-all duration-200 hidden">
+                <i class="fas fa-file-pdf mr-2"></i>
+                Gerar PDF
+            </button>
+        </div>
+
+        <!-- Resultados -->
+        <div id="resultados" class="hidden">
+            <!-- Cabeçalho Empresa -->
+            <div class="bg-white rounded-lg card-shadow p-4 mb-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div><strong>EMPRESA:</strong> <span id="resEmpresa"></span></div>
+                    <div><strong>CLIENTE:</strong> <span id="resCliente"></span></div>
+                    <div><strong>CNPJ:</strong> <span id="resCnpj"></span></div>
+                    <div><strong>SEDE:</strong> <span id="resSede"></span></div>
+                    <div class="md:col-span-2"><strong>TRIBUTAÇÃO:</strong> <span id="resTributacao"></span></div>
+                </div>
+            </div>
+
+            <!-- Simulação ISS Fixo -->
+            <div id="simulacaoIssFixo">
+            <!-- Tabela Principal -->
+            <div class="bg-white rounded-lg card-shadow overflow-x-auto mb-6">
+                <table class="resultado-table w-full">
+                    <thead>
+                        <tr>
+                            <th class="text-left">Descrição</th>
+                            <th>%</th>
+                            <th>Valor - Pré Consultoria</th>
+                            <th>%</th>
+                            <th>Valor - Pós Consultoria</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaResultados">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Economia Anual -->
+            <div class="bg-green-500 text-white rounded-lg card-shadow p-6 text-center mb-6">
+                <h3 class="text-2xl font-bold mb-2">Economia ISS Anual</h3>
+                <p class="text-4xl font-black" id="economiaAnual">R$ 0,00</p>
+            </div>
+
+            <!-- Tabela de Alíquotas Efetivas -->
+            <div class="bg-white rounded-lg card-shadow overflow-x-auto">
+                <h3 class="text-xl font-bold p-4 bg-gray-800 text-white">Tabela de Alíquotas Efetivas dos Tributos</h3>
+                <table class="w-full tabela-aliquotas">
+                    <thead>
+                        <tr class="border-b border-gray-600">
+                            <th class="p-3 text-left">Resumo Impostos</th>
+                            <th class="p-3 text-center">% Pré Consultoria</th>
+                            <th class="p-3 text-center">% Pós Consultoria</th>
+                            <th class="p-3 text-center">% Benefício Economia</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaAliquotas" class="text-center">
+                    </tbody>
+                </table>
+            </div>
+            </div>
+            <!-- Fim Simulação ISS Fixo -->
+            
+            <!-- Tabela Economia BTPS -->
+            <div id="economiabtps" class="bg-purple-50 rounded-lg card-shadow p-6 mb-6 border-2 border-purple-300">
+                <h3 class="text-xl font-bold text-purple-900 mb-4 flex items-center">
+                    <i class="fas fa-chart-line mr-2"></i>
+                    Economia Real - Comparativo BTPS
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
+                    <!-- Cenário Atual -->
+                    <div class="bg-white rounded-lg p-4 border-2 border-red-300">
+                        <h4 class="text-lg font-bold text-red-700 mb-3 text-center">Cenário Atual</h4>
+                        <table class="w-full text-sm">
+                            <tbody id="tabelaBtpsAtual">
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Cenário Após Mudanças -->
+                    <div class="bg-white rounded-lg p-4 border-2 border-green-300">
+                        <h4 class="text-lg font-bold text-green-700 mb-3 text-center">Cenário Após Mudanças</h4>
+                        <table class="w-full text-sm">
+                            <tbody id="tabelaBtpsNovo">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Economia Real -->
+                <div class="bg-gradient-to-r from-purple-600 to-purple-800 rounded-lg p-4 text-white text-center">
+                    <h4 class="text-lg font-bold mb-2">💰 ECONOMIA REAL - IMPOSTOS</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <p class="text-sm opacity-90">Mensal</p>
+                            <p class="text-2xl font-bold" id="economiaBtpsMensal">R$ 0,00</p>
+                            <p class="text-xs opacity-75" id="economiaBtpsPerc">0,00%</p>
+                        </div>
+                        <div>
+                            <p class="text-sm opacity-90">Anual</p>
+                            <p class="text-2xl font-bold" id="economiaBtpsAnual">R$ 0,00</p>
+                        </div>
+                        <div>
+                            <p class="text-sm opacity-90">Total em 10 anos</p>
+                            <p class="text-2xl font-bold" id="economiaBtps10Anos">R$ 0,00</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Honorários -->
+                <div class="bg-blue-100 rounded-lg p-4 mt-4 border border-blue-300" id="honorarios">
+                    <h4 class="text-md font-bold text-blue-900 mb-2">💼 Honorários</h4>
+                    <p class="text-sm text-blue-800" id="honorariosTexto"></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="gradient-header text-white py-4 mt-12">
+        <div class="container mx-auto px-4 text-center text-sm">
+            <p><i class="fas fa-info-circle mr-1"></i> Simulador Tributário - Consulte sempre um contador qualificado</p>
+        </div>
+    </footer>
+
+    <script src="js/script.js"></script>
+    <script src="js/pdf.js"></script>
+</body>
+</html>
